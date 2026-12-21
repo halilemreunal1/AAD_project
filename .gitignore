@@ -4,9 +4,26 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Angular / Node
+node_modules/
+.angular/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Environment / Secrets
+.env
+.env.local
+.env.*.local
+
 ### IDE ###
-.idea
-.vscode
+.idea/
+.vscode/
 *.iws
 *.iml
 *.ipr
@@ -15,8 +32,9 @@ target/
 .settings/
 .factorypath
 
-# MacOS
+# OS
 .DS_Store
+Thumbs.db
 
-# Loglar
+# Logs
 *.log
