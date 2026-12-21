@@ -17,7 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "users") 
+@Table(name = "users")
 public class User implements UserDetails {
 
     @Id
@@ -26,25 +26,40 @@ public class User implements UserDetails {
 
     private String email;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @Column(name = "password_hash")
     private String passwordHash;
 
     @Column(name = "role_type")
     private String roleType; // Admin, Corporate, Individual
 
+    @Column(name = "is_active")
+    private Boolean isActive;
+
     private String gender;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private CustomerProfile profile;
 
     // --- UserDetails Methods for Spring Security ---
 
+    public void setActive(boolean active) {
+        this.isActive = active;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // We add "ROLE_" prefix because Spring Security usually expects it for RBAC
-        return List.of(new SimpleGrantedAuthority("ROLE_" + roleType));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + roleType.toUpperCase()));
     }
 
     @Override
     public String getPassword() {
-        return passwordHash; // Tell Spring Security where to find the password
+        return passwordHash;
     }
 
     @Override
@@ -69,6 +84,23 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return !Boolean.FALSE.equals(isActive);
     }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getRoleType() {
+        return roleType;
+    }
+
+    public void setRoleType(String roleType) {
+        this.roleType = roleType;
+    }
+
+    public void setIsActive(Boolean isActive) {
+        this.isActive = isActive;
+    }
+
 }

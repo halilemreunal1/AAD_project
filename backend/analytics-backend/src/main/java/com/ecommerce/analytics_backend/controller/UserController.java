@@ -1,35 +1,65 @@
 package com.ecommerce.analytics_backend.controller;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.ecommerce.analytics_backend.dto.UserResponseDTO;
+import com.ecommerce.analytics_backend.model.User;
+import com.ecommerce.analytics_backend.service.UserService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.ecommerce.analytics_backend.model.User;
-import com.ecommerce.analytics_backend.repository.UserRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/users")
+@RequiredArgsConstructor
 public class UserController {
+    private final UserService userService;
 
-    @Autowired
-    private UserRepository userRepository;
-
-    // We added URL parameters so you can choose which page to view
     @GetMapping
-    public Page<User> getAllUsers(
-            @RequestParam(defaultValue = "0") int page, // Defaults to the first page (index 0)
-            @RequestParam(defaultValue = "100") int size // Defaults to 100 users per page
-    ) {
-        // This creates a pagination request for MySQL
-        Pageable pageable = PageRequest.of(page, size);
+    public ResponseEntity<Page<UserResponseDTO>> getAllUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 5), 100);
 
-        // Spring Data JPA automatically adds "LIMIT" and "OFFSET" to your SQL query
-        // behind the scenes!
-        return userRepository.findAll(pageable);
+        PageRequest pageRequest = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "id"));
+        return ResponseEntity.ok(userService.getUsers(pageRequest).map(this::toDto));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<User> getUserById(@PathVariable String id) {
+        return userService.getUserById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping
+    public ResponseEntity<User> createUser(@RequestBody User user) {
+        return ResponseEntity.ok(userService.createUser(user));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<User> updateUser(@PathVariable String id, @RequestBody User user) {
+        return ResponseEntity.ok(userService.updateUser(id, user));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable String id) {
+        userService.deleteUser(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{id}/suspend")
+    public ResponseEntity<UserResponseDTO> suspendUser(@PathVariable String id,
+            @RequestBody java.util.Map<String, Boolean> payload) {
+        Boolean suspended = payload.get("suspended");
+        if (suspended == null) {
+            suspended = true;
+        }
+        return ResponseEntity.ok(toDto(userService.suspendUser(id, suspended)));
+    }
+
+    private UserResponseDTO toDto(User user) {
+        return new UserResponseDTO(user.getId(), user.getEmail(), user.getRoleType(), user.isEnabled());
     }
 }

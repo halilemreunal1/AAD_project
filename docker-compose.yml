@@ -15,6 +15,39 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
       # Verilerin silinmemesi için kalıcı depolama alanı yaratır
       - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-padmin"]
+      timeout: 5s
+      retries: 10
+      interval: 10s
+
+  backend:
+    build:
+      context: ./backend/analytics-backend
+    container_name: analytics-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/aad1
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=admin
+    volumes:
+      # Map your local target folder to the container
+      - ./backend/target:/app/target
+      # Map your local Maven repo to avoid re-downloads
+      - ~/.m2:/root/.m2
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: analytics-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
 
 volumes:
   mysql-data:

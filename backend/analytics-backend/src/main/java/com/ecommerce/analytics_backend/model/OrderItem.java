@@ -11,7 +11,9 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "order_items")
+@Table(name = "order_items", indexes = {
+        @Index(name = "idx_order_items_order_id", columnList = "order_id")
+})
 public class OrderItem {
 
     @Id
@@ -26,5 +28,6 @@ public class OrderItem {
 
     private Integer quantity;
 
-    private BigDecimal price;
+    @Column(name = "unit_price")
+    private BigDecimal unitPrice;
 }

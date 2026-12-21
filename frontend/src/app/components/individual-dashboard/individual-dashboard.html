@@ -1,0 +1,194 @@
+<div class="dashboard-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon"></div>
+      <h2>My Account</h2>
+    </div>
+
+    <nav class="nav-menu">
+      <a href="javascript:void(0)" class="nav-item" [class.active]="currentTab() === 'dashboard'" (click)="setTab('dashboard')">
+        <span class="material-icons">dashboard</span>
+        Dashboard
+      </a>
+      <a href="javascript:void(0)" class="nav-item" [class.active]="currentTab() === 'orders'" (click)="setTab('orders')">
+        <span class="material-icons">receipt_long</span>
+        My Orders
+      </a>
+      <a href="javascript:void(0)" class="nav-item">
+        <span class="material-icons">favorite</span>
+        Wishlist
+      </a>
+      <a href="javascript:void(0)" class="nav-item">
+        <span class="material-icons">settings</span>
+        Settings
+      </a>
+    </nav>
+
+    <div class="user-profile">
+      <div class="avatar">U</div>
+      <div class="user-info">
+        <span class="name">User</span>
+        <span class="role">Individual</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="header">
+      <div class="header-title">
+        <h1>{{ currentTab() === 'dashboard' ? 'My Shopping Analytics' : 'Purchase History' }}</h1>
+        <p>{{ currentTab() === 'dashboard' ? 'Track your orders, spending, and habits' : 'View all your past orders and shipment tracking' }}</p>
+      </div>
+    </header>
+
+    @if (currentTab() === 'dashboard') {
+    @if (loadingAnalytics) {
+    <div class="dashboard-state">
+      <span class="spinner"></span>
+      <p>Loading shopping analytics...</p>
+    </div>
+    } @else if (analyticsError) {
+    <div class="dashboard-state error">
+      <span class="material-icons">error_outline</span>
+      <h2>Analytics unavailable</h2>
+      <p>{{ analyticsError }}</p>
+      <button type="button" (click)="fetchAnalytics()">Retry</button>
+    </div>
+    } @else {
+    <!-- KPI Grid -->
+    <div class="kpi-grid">
+      @for (kpi of kpis; track kpi.title) {
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <div class="kpi-icon-wrapper">
+            <span class="material-icons">{{ kpi.icon }}</span>
+          </div>
+        </div>
+        <div class="kpi-body">
+          <h3>{{ kpi.value }}</h3>
+          <p>{{ kpi.title }}</p>
+        </div>
+      </div>
+      }
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card chart-span-2">
+        <div class="chart-header">
+          <h2>Spending Habits</h2>
+        </div>
+        <div class="chart-container">
+          <canvas baseChart [data]="spendingChartData" [options]="spendingChartOptions" [type]="'line'">
+          </canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Orders by Status</h2>
+        </div>
+        <div class="chart-container">
+          <canvas baseChart [data]="statusChartData" [options]="statusChartOptions" [type]="'doughnut'">
+          </canvas>
+        </div>
+      </div>
+    </div>
+    }
+    } @else if (currentTab() === 'orders') {
+    <!-- Orders Table -->
+    <section class="users-section">
+      <div class="users-card">
+        <div class="card-header">
+          <h2>All Orders</h2>
+          @if (loadingOrders) {
+            <span class="inline-loading"><span class="spinner small"></span> Loading</span>
+          }
+        </div>
+        @if (ordersError) {
+          <div class="inline-error">
+            <span class="material-icons">error_outline</span>
+            {{ ordersError }}
+            <button type="button" (click)="loadOrders()">Retry</button>
+          </div>
+        }
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Date</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Tracking</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of orders; track order.id) {
+              <tr>
+                <td><span class="order-id">#{{ order.id.substring(0, 8) }}</span></td>
+                <td>{{ order.createdAt | date:'mediumDate' }}</td>
+                <td><strong>${{ order.grandTotal }}</strong></td>
+                <td>
+                  <span class="badge" [ngClass]="getStatusClass(order.status)">
+                    {{ order.status }}
+                  </span>
+                </td>
+                <td>
+                  <button class="btn-icon-small" (click)="trackOrder(order.id)" title="Track Shipment">
+                    @if (loadingTrackingOrderId === order.id) {
+                      <span class="spinner tiny"></span>
+                    } @else {
+                      <span class="material-icons">{{ trackingOrderId === order.id ? 'expand_less' : 'local_shipping' }}</span>
+                    }
+                  </button>
+                </td>
+              </tr>
+              @if (trackingOrderId === order.id && selectedTracking) {
+              <tr class="tracking-row">
+                <td colspan="5">
+                  <div class="tracking-info">
+                    <div class="tracking-detail">
+                      <span class="material-icons">warehouse</span>
+                      <div>
+                        <strong>Warehouse</strong>
+                        <p>{{ selectedTracking.warehouse }}</p>
+                      </div>
+                    </div>
+                    <div class="tracking-detail">
+                      <span class="material-icons">local_shipping</span>
+                      <div>
+                        <strong>Shipping Mode</strong>
+                        <p>{{ selectedTracking.mode }}</p>
+                      </div>
+                    </div>
+                    <div class="tracking-detail">
+                      <span class="material-icons">info</span>
+                      <div>
+                        <strong>Shipment Status</strong>
+                        <p><span class="badge" [ngClass]="getStatusClass(selectedTracking.status)">{{ selectedTracking.status }}</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              }
+              } @empty {
+              <tr>
+                <td colspan="5">
+                  <div class="table-empty">
+                    <span class="material-icons">receipt_long</span>
+                    <strong>No orders yet</strong>
+                    <p>Your purchase history will appear here after checkout.</p>
+                  </div>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    }
+  </main>
+</div>
